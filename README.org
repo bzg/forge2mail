@@ -1,0 +1,134 @@
+#+title: forge2mail --- Forge repositories as Maildirs
+
+[[https://intver.org/][https://img.shields.io/badge/versioning-intver.org-blue.svg?style=for-the-badge]]
+
+=forge2mail= polls forges (GitHub, Forgejo/Gitea) their issues, pull
+requests, comments and events into *Maildirs*, as plain mail.
+
+It makes it easy to read forge activity from your mail client, archive
+it in an open format, or feed it to an email-driven tracker like [[https://codeberg.org/bzg/bone][BONE]].
+
+* Usage
+
+: forge2mail test-config [--config <path>]   # Validate the config file
+: forge2mail poll        [--config <path>]   # One-shot poll (cron, systemd timer)
+: forge2mail watch       [--config <path>]   # Long-running poll loop
+
+The default config path is =./forge2mail.edn=.
+
+=poll= exits with a non-zero status when a repo could not be polled or
+when a Maildir is locked by another =forge2mail=. =watch= polls each repo
+at its own =:poll-interval-min= and backs off (1h, 2h, … up to 24h) for
+a repo that fails five times in a row.
+
+* Configure
+
+: cp forge2mail.edn.example forge2mail.edn
+
+#+begin_src clojure
+{:output-maildir "/home/me/Mail/forges/" ; shared by all repos
+
+ :repos
+ [{:url               "https://github.com/orgmode/org-mode"
+   :token-env         "GITHUB_TOKEN"    ; env var holding a PAT (required for GitHub)
+   :list-id           "org-mode.orgmode.github.local"
+   :poll-interval-min 5
+   :initial-fetch     :none}            ; :none, :all or {:days 7}
+
+  {:url     "https://codeberg.org/forgejo/forgejo"   ; anonymous polling
+   :list-id "forgejo.forgejo.codeberg.local"
+   :maildir "/home/me/Mail/forgejo/"}]} ; per-repo override
+#+end_src
+
+=:provider=, =:host=, =:owner= and =:repo= are deduced from =:url=; set
+=:provider :forgejo= yourself for a self-hosted instance whose hostname
+does not say what it runs.
+
+=forge2mail= only reads the environment variable named by =:token-env=.
+GitHub requires one; Forgejo and Gitea are polled anonymously.
+
+Subject tags (=[BUG]=, =[POLL]=, =[TODO]=, =[PATCH]=) and the text of event
+mails (=!Closed.=, =!Applied.=, =!Not closed.=, =!Owned-by: …=) default to
+what [[https://codeberg.org/bzg/bone][BONE]] understands out of the box. 
+
+Set =:type-mapping=, =:label-mapping=, =:pr-tag= or =:event-mapping= to match
+a customised BONE, or to ={}= to turn one off.
+
+See [[file:forge2mail.edn.example][forge2mail.edn.example]] for every option.
+
+* What gets written
+
+| Forge object     | Mail                                                        |
+|------------------+-------------------------------------------------------------|
+| Issue            | Root mail, subject prefixed by a =[TAG]= from its type/labels |
+| Pull request     | Root mail tagged =[PATCH]=, body = description + =.patch=       |
+| Comment          | Reply threaded under its issue or PR                        |
+| Event (close, …) | Reply holding the command set for it in =:event-mapping=      |
+
+Each repo is a mailing list of its own: mails carry its =:list-id= as
+=List-Id=, and a =noreply= address of the forge as =From=.
+
+- *Read-only* towards forges: never POSTs back, never modifies upstream
+- *Idempotent*: stable Message-Ids and filenames based on forge
+  node-ids; polling again is a no-op
+- *Immutable*: edits, force-pushes, renames and deletions are ignored
+  -- first state wins
+- *Multi-repo* into a single Maildir, distinguished by =List-Id=
+- *RFC 5322 conforming* output, checked against Python's =email=
+  parser, =formail -c=, =mu index=, mutt and Thunderbird
+
+* Install
+
+Assuming [[https://github.com/babashka/bbin][bbin]] is installed:
+
+: bbin install io.github.bzg/forge2mail
+
+* Requirements
+
+=forge2mail= is a [[https://clojure.org][Clojure]] [[https://babashka.org][Babashka]] script with no dependency beyond
+Babashka itself.
+
+: brew install babashka/brew/bbin
+
+* Development
+
+Run =forge2mail= from the source, without installing it:
+
+: ~$ bb forge2mail poll
+: ~$ bb -m bzg.forge2mail poll        # same thing
+
+The program lives entirely in =src/bzg/forge2mail.clj=.
+
+* Test
+
+: ~$ bb test
+
+Runs the =clojure.test= suite in =test/bzg/forge2mail_test.clj=.
+
+* Contributing
+
+- Send a [[mailto:~bzg/boneyard@lists.sr.ht][bug report]] with =[BUG] forge2mail: <SHORT EXPLICIT BUG DESCRIPTION>=
+- Send a [[mailto:~bzg/boneyard@lists.sr.ht][patch]] with =[PATCH] forge2mail: <COMMIT SUMMARY>=
+- Send a [[mailto:~bzg/boneyard@lists.sr.ht][feature request]] with =[FR] forge2mail: <FEATURE REQUEST>=
+- Share any [[mailto:~bzg/boneyard@lists.sr.ht][other question or idea]]
+
+You can also [[mailto:bzg@bzg.fr][send me an email]] and support my work on [[https://liberapay.com/bzg/][liberapay]].
+
+* Intentional Versioning
+
+This project uses [[https://intver.org][Intentional Versioning]], here are the three audiences:
+
+- =Users= : end users who run forge2mail
+- =Integrators= : external packagers, and tools reading the Maildirs
+- =Maintainers= : maintainers of the codebase
+
+* Support the Clojure(script) ecosystem
+
+If you like Clojure(script), please consider supporting maintainers by
+donating to [[https://clojuriststogether.org][clojuriststogether.org]].
+
+* License
+
+Copyright © 2026 Bastien Guerry
+
+Distributed under the Eclipse Public License 2.0.

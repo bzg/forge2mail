@@ -1,0 +1,10 @@
+forge2mail.edn
+.cpcache/
+.lsp/
+.clj-kondo/
+.agent-shell/
+.claude/settings.local.json
+.#*
+docs/spec.org
+docs/spec.fr.org
+docs/todo.org

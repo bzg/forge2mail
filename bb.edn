@@ -1,0 +1,10 @@
+{:paths ["src" "test"]
+ :bbin/bin {forge2mail {:main-opts ["-m" "bzg.forge2mail"]}}
+
+ :tasks
+ {forge2mail {:doc  "Run from the source: bb forge2mail <test-config|poll|watch> [--config <path>]"
+              :task (apply (requiring-resolve 'bzg.forge2mail/-main) *command-line-args*)}
+
+  test       {:doc  "Run the unit tests"
+              :task (do (require 'bzg.forge2mail-test)
+                     ((resolve 'bzg.forge2mail-test/test-all)))}}}

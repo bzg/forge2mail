@@ -1,0 +1,57 @@
+;; forge2mail.edn.example -- copy to forge2mail.edn, adapt, then run
+;; `forge2mail test-config`.
+
+{:output-maildir "/var/spool/bone/maildirs/forges/"   ; absolute path, no ~
+
+ :repos
+ [;; GitHub: a token is required, even for public repos.
+  {:url       "https://github.com/orgmode/org-mode"
+   :token-env "GITHUB_TOKEN"           ; NAME of the env var holding the token
+   :list-id   "org-mode.orgmode.github.local"}
+
+  ;; Forgejo / Gitea: no token needed for public repos.
+  ;; {:url     "https://codeberg.org/forgejo/forgejo"
+  ;;  :list-id "forgejo.forgejo.codeberg.local"}
+  ]}
+
+;; That is all a repo needs: :url, a unique :list-id (the List-Id of its
+;; mails) and, for GitHub, :token-env.  Tokens are only ever read from
+;; the variable you name here.
+;;
+;; Optional keys of a repo, with their defaults:
+;;
+;;   :maildir "/path/"        its own Maildir instead of :output-maildir
+;;   :token-env "VAR"         Forgejo: for private repos or a higher rate
+;;                            limit
+;;   :provider :forgejo       when the host name does not tell (self-hosted)
+;;   :poll-interval-min 5     minutes between polls, in `watch` mode
+;;   :initial-fetch :none     first poll: :none (only what changes from now
+;;                            on), {:days 7} or :all
+;;
+;; Subject tags and event commands default to what BONE understands
+;; out of the box, so you only set these keys if your BONE config
+;; departs from its defaults (or to turn one off, with {}).  A key you
+;; set replaces its default as a whole:
+;;
+;;   :pr-tag "PATCH"          subject prefix of pull requests
+;;
+;;   :type-mapping            subject prefix of issues, from their GitHub
+;;     {"Bug"     "BUG"       Issue Type...
+;;      "Feature" "POLL"
+;;      "Task"    "TODO"}
+;;
+;;   :label-mapping           ...or else from their labels: the first
+;;     {"bug"              "BUG"     label found here wins
+;;      "Kind/Bug"         "BUG"
+;;      "enhancement"      "POLL"
+;;      "Kind/Enhancement" "POLL"
+;;      "Kind/Feature"     "POLL"}
+;;
+;;   :event-mapping           events turned into replies, with their text.
+;;     {:closed   "!Closed."                 Other possible keys:
+;;      :merged   "!Applied."                :label-added/<label>, with
+;;      :reopened "!Not closed."             the label in kebab-case
+;;      :assigned "!Owned-by: {assignee}"}   (:label-added/good-first-issue)
+;;
+;; Instead of :url, a repo can set :owner and :repo, plus :provider
+;; (default :github) and :host (default "codeberg.org" for :forgejo).
